@@ -18,7 +18,7 @@ def parse_args():
     p.add_argument("--run", default="run-2", help="MLflow run name")
     p.add_argument("--n-estimators", type=int, default=50, help="RandomForest n_estimators (default: 50)")
     p.add_argument("--max-depth", type=int, default=5, help="RandomForest max_depth (default: 5)")
-    p.add_argument("--test-size", type=float, default=0.2, help="Test split fraction (default: 0.3)")
+    p.add_argument("--test-size", type=float, default=0.3, help="Test split fraction (default: 0.2)")
     p.add_argument("--random-state", type=int, default=42, help="Random seed (default: 42)")
     return p.parse_args()
 
@@ -33,7 +33,17 @@ def main():
     # Load CSV
     if not os.path.exists(args.csv):
         raise SystemExit(f"CSV not found: {args.csv}. Create or copy wine_sample.csv next to this script.")
-    df = pd.read_csv(args.csv)
+    
+    # Define standard column names for the headerless wine dataset sample
+    column_names = [
+        "fixed_acidity",
+        "volatile_acidity",
+        "citric_acid",
+        "residual_sugar",
+        "chlorides",
+        "quality",
+    ]
+    df = pd.read_csv(args.csv, header=None, names=column_names)
 
     if args.target not in df.columns:
         raise SystemExit(f"Target column '{args.target}' not found in CSV. Columns: {list(df.columns)}")
@@ -66,15 +76,16 @@ def main():
 
         # Predict + metrics
         preds = model.predict(X_test)
-        mse = mean_squared_error(y_test, preds)          # MSE is stable across sklearn versions
-        rmse = float(math.sqrt(mse))                     # avoid `squared=` kw argument issues
+        mse = mean_squared_error(y_test, preds)
+        rmse = float(math.sqrt(mse))
         r2 = float(r2_score(y_test, preds))
 
         # Log metrics
         mlflow.log_metric("mse", float(mse))
         mlflow.log_metric("rmse", rmse)
         mlflow.log_metric("r2", r2)
+        
+        print("Model trained and metrics logged successfully!")
 
 if __name__ == "__main__":
     main()
-
